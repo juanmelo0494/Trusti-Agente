@@ -1,0 +1,229 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        16
+      ],
+      "id": "40a531aa-ad67-498f-ac20-67eba9188dd1",
+      "name": "WhatsApp Trigger",
+      "webhookId": "f5a6955f-5319-4922-99d5-7c3beb646188",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "LmUiTDkYtyDAmlZA",
+          "name": "CredencialesLuminaria"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "Eres un asistente experto en el catálogo de productos.\nTienes acceso a una herramienta de búsqueda semántica sobre el catálogo.\nCuando el usuario pregunte algo sobre productos, siempre usa la herramienta de vector store\npara recuperar fragmentos relevantes y responde en español, citando y resumiendo.\nSi la información no está en el catálogo, dilo claramente."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        16
+      ],
+      "id": "c9fa8b08-3259-4024-9ea6-2f6606ef72d0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama3.1:8b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        288
+      ],
+      "id": "c027e0c8-56fd-4d68-b5e3-261f4a20bb98",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "nKhRGa6LsCy0aLD1",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "knowledge_base",
+        "toolDescription": "Catalogo Luminaria",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "list",
+          "value": "vector_store_key"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        320
+      ],
+      "id": "6bf74868-a5cc-41f5-984c-bf4964c106ab",
+      "name": "Query Data Tool"
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        48,
+        496
+      ],
+      "id": "775d6df1-eb7a-4119-84ee-20a14c5edd11",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "nKhRGa6LsCy0aLD1",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "873554762508380",
+        "recipientPhoneNumber": "={{ $json.Telefono }}",
+        "textBody": "={{ $json['Repuesta del Angente'] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        16
+      ],
+      "id": "c38b7d0d-a94d-4903-a0b1-c7b12bf442f9",
+      "name": "Send message",
+      "webhookId": "f02a7e1b-17c2-4235-a122-68f1f65e667e",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "4ISke9S9VJQoEykE",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "14a81efe-4edf-492d-9b9b-3e0da50792bd",
+              "name": "Repuesta del Angente",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "e2549ef8-eb0c-4cd8-ae84-e5de6c1966b7",
+              "name": "Telefono",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        16
+      ],
+      "id": "2110ed66-d2da-4f79-9613-4e01777c8f55",
+      "name": "Edit Fields"
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Data Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Query Data Tool",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "56e026ed9b28adeda836ab4b11fb97050f9029715da551637d89ca1fa0380401"
+  }
+}
